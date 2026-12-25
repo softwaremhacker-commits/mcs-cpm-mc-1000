@@ -1,0 +1,211 @@
+# Manual de uso do MCS-CPM
+
+CP/M 2.2 no CCE MC-1000 com expansão PL48.
+
+Preparado por Marcelo Coelho Silva.
+
+## 1. O que é o CP/M
+
+O CP/M é o sistema operacional que dominou os micros profissionais de 8 bits
+no fim dos anos 1970 e começo dos 1980: Osborne, Kaypro, e no Brasil os
+micros de escritório da época. Ele é um sistema de linha de comandos: você
+digita ordens curtas, como `DIR` para listar os arquivos do disco, e o
+sistema executa. Programas do CP/M são arquivos com extensão `.COM`.
+
+No MC-1000, o CP/M roda com a expansão PL48 no modo de 64 KiB. A tela vira
+um console de **64 colunas × 24 linhas** em software, o teclado do micro (ou
+um teclado PS/2
+ligado na PL48) comanda, a impressora pode ser a Centronics da placa e os
+discos são arquivos guardados no pendrive.
+
+O sistema tem três partes, e vale conhecer os nomes porque eles aparecem em
+mensagens e em outros manuais:
+
+- **CCP** — o interpretador de comandos, dono do prompt `A>`.
+- **BDOS** — o núcleo que cuida dos arquivos e dos pedidos dos programas.
+- **BIOS** — a parte feita para esta máquina: tela, teclado, pendrive,
+  impressora e serial.
+
+## 2. Antes de ligar: o jumper e o pendrive
+
+1. Com o micro **desligado**, coloque o jumper plástico **JP64** da PL48 na
+   posição de **64 KiB** (pinos 2–3). Na posição de 48 KiB o micro liga no
+   BASIC da ROM B, como sempre.
+2. Copie para a **raiz do pendrive** os arquivos da pasta `pendrive/` do
+   projeto: `CPM-A.IMG`, `CPM-B.IMG` e `LEIA-ME.TXT`. O pendrive continua
+   sendo um pendrive comum, em FAT: os discos do CP/M são esses dois
+   arquivos-imagem dentro dele.
+3. Encaixe o pendrive na PL48 e ligue o micro.
+
+Nunca troque o jumper com o micro ligado, e não retire o pendrive enquanto
+um programa estiver gravando — o arquivo-imagem pode ficar inconsistente,
+como aconteceria com um disquete retirado no meio da gravação.
+
+## 3. Entrando no CP/M
+
+Ao ligar com o JP64 em 64 KiB, a ROM B carrega o sistema do arquivo
+`CPM-A.IMG` do pendrive, passa o topo da memória para a RAM e entrega o
+comando ao CP/M. Em poucos segundos aparece a tela de abertura e o prompt:
+
+```text
+MCS-CPM 2.2 - MC-1000 com PL48
+A>
+```
+
+A letra antes do `>` é o **drive atual**: `A:` é o disco de sistema
+(`CPM-A.IMG`) e `B:` é o disco de trabalho (`CPM-B.IMG`). Um terceiro
+arquivo-imagem, `CPM-C.IMG`, se existir no pendrive, vira o drive `C:`.
+Para trocar de drive, digite a letra seguida de dois-pontos e Enter:
+
+```text
+A>B:
+B>
+```
+
+Se o pendrive não estiver encaixado ou o `CPM-A.IMG` não estiver na raiz, a
+ROM B avisa e volta ao BASIC. Confira o pendrive e ligue de novo.
+
+## 4. Nomes de arquivo
+
+Todo arquivo tem nome de até **8 letras** e extensão de até **3 letras**,
+separados por ponto: `CARTA.TXT`, `PIP.COM`, `AGENDA.DAT`. Não há pastas
+dentro do disco CP/M; no lugar delas existem as **áreas de usuário**, de 0 a
+15, dentro de cada drive (veja o comando `USER`).
+
+Duas extensões têm significado especial:
+
+- `.COM` — programa executável. Para rodar, digite só o nome, sem extensão.
+- `.TXT` — texto comum, que o comando `TYPE` mostra na tela.
+
+Nos comandos que aceitam vários arquivos, dois curingas funcionam:
+
+- `*` substitui nome ou extensão inteiros: `DIR *.TXT` lista os textos.
+- `?` substitui uma letra: `DIR CARTA?.TXT` pega `CARTA1.TXT`, `CARTA2.TXT`.
+
+## 5. Comandos internos
+
+Estes comandos moram no próprio CCP e funcionam mesmo sem nenhum programa no
+disco.
+
+| Comando | O que faz | Exemplo |
+|---|---|---|
+| `DIR` | Lista os arquivos do drive atual | `DIR`, `DIR B:`, `DIR *.COM` |
+| `ERA` | Apaga arquivos | `ERA CARTA.TXT`, `ERA *.BAK` |
+| `REN` | Renomeia: nome novo primeiro | `REN NOVO.TXT=VELHO.TXT` |
+| `TYPE` | Mostra um arquivo de texto na tela | `TYPE LEIA-ME.TXT` |
+| `SAVE` | Grava um trecho da memória num arquivo | `SAVE 10 PROG.COM` |
+| `USER` | Troca a área de usuário (0 a 15) | `USER 3` |
+
+Observações:
+
+- `ERA *.*` pede confirmação antes de apagar tudo. Pense duas vezes: não há
+  lixeira no CP/M.
+- `SAVE n nome` grava `n` páginas de 256 bytes a partir do endereço `$0100`.
+  É o jeito clássico de salvar um programa montado na memória.
+- Arquivos de outra área de usuário não aparecem no `DIR`. Se um arquivo
+  "sumiu", confira se você não trocou de área sem perceber.
+
+## 6. Comandos externos principais
+
+Estes são programas `.COM` que ficam no disco de sistema. Digite o nome e os
+argumentos; quase todos aceitam `?` ou nenhum argumento para mostrar ajuda.
+
+| Programa | Para que serve |
+|---|---|
+| `STAT` | Mostra espaço livre, tamanho dos arquivos e estado dos drives |
+| `PIP` | Copia arquivos entre drives e dispositivos: `PIP B:=A:CARTA.TXT` |
+| `ED` | Editor de textos de linha, o editor clássico do CP/M |
+| `ASM` | Montador 8080: transforma `PROG.ASM` em `PROG.HEX` |
+| `LOAD` | Transforma `PROG.HEX` em `PROG.COM` executável |
+| `DDT` | Depurador: examina memória, roda programa passo a passo |
+| `SUBMIT` | Executa uma lista de comandos guardada num arquivo `.SUB` |
+| `DUMP` | Mostra o conteúdo de um arquivo em hexadecimal |
+
+Dois comandos são próprios do MCS-CPM:
+
+- `FORMAT` — cria ou limpa um arquivo-imagem de disco no pendrive. Apaga
+  tudo que houver no drive escolhido; pede confirmação.
+- `COPY` — copia um disco inteiro para outro arquivo-imagem, para fazer
+  reserva do disco de trabalho: `COPY B: C:`.
+
+## 7. Rodando programas
+
+Para rodar um programa, digite o nome dele. O CP/M procura o `.COM` no drive
+atual e na área de usuário atual:
+
+```text
+A>STAT
+A>PIP B:=CARTA.TXT
+```
+
+Argumentos depois do nome são entregues ao programa. O console do MCS-CPM
+tem **64 colunas × 24 linhas**. Muitos programas de época foram feitos para
+telas de 80 colunas; neles, o comportamento é este:
+
+- **Quebra automática de linha:** ao chegar à coluna 64, o texto continua na
+  linha seguinte. Não há rolagem horizontal — nada fica escondido fora da
+  tela, mas uma linha de 80 colunas ocupa duas linhas do console, e tabelas
+  largas desalinham.
+- Programas que posicionam o cursor por códigos de terminal VT52 ou ADM-3A
+  (a BIOS entende os dois) têm a coluna limitada a 64: pedir a coluna 70
+  coloca o cursor na última coluna. Telas desenhadas para 80 colunas podem
+  ficar apertadas ou sobrepostas; quando o programa tiver opção de largura,
+  ajuste-a para 64 colunas.
+- Listagens e textos corridos funcionam sem ajuste: só quebram mais cedo.
+
+Para interromper um programa travado, `Ctrl-C` volta ao prompt na maioria
+dos casos. Se nem isso responder, desligue e ligue: o disco de sistema não
+se perde, mas o arquivo que estava sendo gravado pode ficar incompleto.
+
+## 8. Impressora e serial
+
+- A **impressora Centronics** da PL48 é o dispositivo de lista do CP/M.
+  `Ctrl-P` liga e desliga a cópia de tudo que aparece na tela para a
+  impressora. Programas imprimem pelo dispositivo `LST:`.
+- A **serial RS-232** da PL48 é o dispositivo auxiliar `AUX:`: serve para
+  trocar arquivos com outro micro por cabo, com programas de transferência
+  como o PIP em modo serial ou utilitários próprios.
+- O teclado PS/2, quando ligado, funciona como o teclado do micro, com a
+  vantagem das teclas de função e do bloco numérico.
+
+## 9. Voltando ao BASIC
+
+Digite `BASIC` no prompt (programa próprio do MCS-CPM) ou desligue o micro,
+volte o JP64 para a posição de 48 KiB e ligue de novo: a máquina acorda no
+BASIC da ROM B, com os 48 KiB de sempre. Os arquivos-imagem continuam no
+pendrive, intactos, esperando a próxima sessão de CP/M.
+
+Programas e arquivos do CP/M não são visíveis pelo BASIC, e vice-versa: são
+dois mundos que dividem o pendrive, cada um com seus arquivos.
+
+## 10. Cuidados
+
+- Jumper só com o micro desligado.
+- Pendrive só sai com o prompt parado, sem programa gravando.
+- Faça reserva do `CPM-B.IMG` de vez em quando, copiando o arquivo no
+  computador ou com o comando `COPY`. É um arquivo comum: copiar é fácil.
+- O disco de sistema `CPM-A.IMG` também merece uma cópia guardada. Se ele
+  estragar, o micro volta ao BASIC e você repõe o arquivo a partir da
+  reserva.
+
+## 11. Solução de problemas
+
+| Sintoma | Causa provável e conserto |
+|---|---|
+| Liga direto no BASIC | JP64 na posição de 48 KiB, ou pendrive sem `CPM-A.IMG` na raiz. Desligue, confira os dois. |
+| Prompt não aparece, tela parada | Pendrive mal encaixado ou arquivo-imagem incompleto. Reponha o `CPM-A.IMG` da reserva. |
+| `NO FILE` num `DIR` | Drive ou área de usuário errados, ou disco vazio. Confira a letra do prompt e o `USER`. |
+| Programa diz que falta memória | Programa grande demais para a área livre. Feche o que der e rode a partir do drive de sistema. |
+| Texto embaralhado na tela | Programa esperando outro terminal ou tela de 80 colunas. Veja se ele aceita VT52/ADM-3A e ajuste a largura para 64 colunas nas opções. |
+| Impressora não imprime | Confira cabo, papel e se a impressora está "on-line"; teste com `Ctrl-P` e um `DIR`. |
+| Arquivo gravado sumiu | Pendrive retirado durante a gravação, ou área de usuário trocada. Confira as áreas com `USER`. |
+
+## 12. Onde conseguir programas
+
+O CP/M tem uma biblioteca enorme de programas de época: editores, planilhas,
+linguagens (BASIC, Pascal, C), jogos de texto e utilitários. As fontes
+públicas clássicas são o acervo do Computer History Museum e os arquivos da
+comunidade CP/M na internet. Baixe o programa `.COM`, coloque-o numa imagem
+com a ferramenta `monta-imagem.py` do projeto, copie a imagem para o
+pendrive e rode. Programas feitos para CP/M 2.2 genérico, sem depender de
+hardware específico de outra máquina, funcionam no MCS-CPM.

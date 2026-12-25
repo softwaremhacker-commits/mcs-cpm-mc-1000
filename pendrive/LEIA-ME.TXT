@@ -1,0 +1,29 @@
+MCS-CPM - CP/M 2.2 no MC-1000 com PL48
+Preparado por Marcelo Coelho Silva.
+
+INSTALACAO NO PENDRIVE
+Copie CPM-A.IMG e CPM-B.IMG para a raiz do pendrive da PL48.
+O pendrive continua em FAT, como sempre: os discos do CP/M sao
+esses arquivos-imagem dentro dele.
+
+PARA ENTRAR NO CP/M
+1. Com o micro desligado, ponha o jumper JP64 da PL48 em 64 KiB.
+2. Encaixe o pendrive e ligue o micro.
+3. O sistema carrega do CPM-A.IMG e mostra o prompt A>.
+
+Console de 64 colunas x 24 linhas.
+Drive A: e o CPM-A.IMG (sistema). Drive B: e o CPM-B.IMG
+(trabalho). Um CPM-C.IMG opcional vira o drive C:.
+
+PARA VOLTAR AO BASIC
+Desligue, volte o JP64 para 48 KiB e ligue de novo.
+
+CUIDADOS
+- Jumper so com o micro desligado.
+- Nao retire o pendrive com programa gravando.
+- Faca reserva dos arquivos .IMG de vez em quando: sao arquivos
+  comuns, copiar e facil.
+
+O manual completo de uso esta em docs/MANUAL-DE-USO.md no projeto
+MCS-CPM. Estado: projeto em construcao; a entrada no CP/M depende
+da rodada da ROM B com o carregador e da PL48 no modo de 64 KiB.
