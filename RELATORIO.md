@@ -27,7 +27,7 @@
   `sistema` e `cabecalho`; manual dela atualizado.
 - **Carregador de boot** montável para a ROM B: 934 bytes,
   residente de 164 bytes em `$B800–$BFFF`, mensagens, fallback ao
-  BASIC, `CALL 49251`, códigos em `PEEK(241)`. Pontos de
+  BASIC, `CALL 49783`, códigos em `PEEK(241)`. Pontos de
   integração com a ROM B declarados no cabeçalho do fonte e em
   `docs/ARQUITETURA.md`. Nenhuma ROM foi remontada.
 
@@ -66,8 +66,8 @@ ponta a ponta no harness).
 | BDOS | 3566 | `095ea73a` |
 | BIOS | 3581 | `08c860ab` |
 | Sistema (CCP+BDOS+BIOS) | 9216 | `f716eeed` |
-| `pendrive/CPM-A.IMG` | 4194304 | `2876343b` |
-| `pendrive/CPM-B.IMG` | 4194304 | `a5861700` |
+| `pendrive/CPM-A.IMG` | 4194304 | `f2d42c07` |
+| `pendrive/CPM-B.IMG` | 4194304 | `234f72c7` |
 | Carregador (montagem de teste) | 934 | `8f9f767d` |
 | `FORMAT.COM` | 465 | `bf08b8c6` |
 | `COPY.COM` | 547 | `c07b3b75` |
@@ -83,15 +83,17 @@ byte (tamanho e SHA/CRC de cada arquivo, inclusive `.IMG` e
 
 ## Pendências restantes e motivo
 
-1. **Integração do carregador à ROM B** — frente própria, rodada
-   autorizada de remontagem da ROM. Pontos a declarar:
-   `ROMB_PRINT`, `ROMB_TECLA`, endereço de `PEEK(241)`, célula do
-   cursor, HIMEM do BASIC modo 64 abaixo de `$B800`, vetor do
-   `CALL 49251`, banco do BASIC para o `BASIC.COM`.
-2. **Leitura do JP64/MODE64** — o desenho inicial dizia porta
-   `$0C` bit 1, mas `$0C` é a Centronics da PL48 de E/S; onde o
-   estado é legível precisa ser declarado pelo hardware/ROM B.
-   O carregador isola isso em `PORTA_STATUS`/`BIT_JP64`.
+1. **Publicação da ROM B integrada** — a integração fechou em
+   25/12/2026 na frente própria: `CALL 49783` (`$C277`),
+   `PEEK(241)` em `$00F1` com códigos 0–9, entrada em `$F200`
+   com `A=0`, `DI`, `SP=$BFE0`, HIMEM modo 64 em `$B7FF`, faixa
+   `$B800–$BFFF` reservada, cabeçalho validado com topo em RAM.
+   ROM B local CRC32 `be08421c`, suítes 1.832/1.832, nada
+   publicado ainda.
+2. **Volta ao BASIC pelo `BASIC.COM`** — `OUT $0A,0` + `JP $C000`
+   segue hipótese a confirmar nesta frente; no modo 64 KiB o
+   gancho de partida roda de novo e pode voltar à busca do
+   MCS-CPM em vez de parar no BASIC.
 3. **Teste em hardware** — PL48 no modo 64 KiB, CH376S/pendrive
    reais, MC6847, teclado, Centronics e serial de verdade não
    foram provados; tudo acima é emulador/harness local.

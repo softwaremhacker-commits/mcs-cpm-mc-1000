@@ -87,18 +87,20 @@ Os motivos possíveis são `SEM PENDRIVE.`, `SEM CPM-A.IMG NA RAIZ.`,
 — este último quando você aperta `Ctrl-C` durante a busca para ir
 direto ao BASIC. O código do motivo fica guardado em `PEEK(241)`, para
 quem quiser conferir pelo BASIC: 1 sem pendrive, 2 sem imagem,
-3 imagem inválida, 4 erro de leitura, 5 cancelado.
+3 imagem inválida, 4 erro de leitura, 5 cancelado, 6 JP64 fora de
+64 KiB. Com o MSC-DOS no mesmo pendrive há ainda 7 (`BOOT.TXT`
+pedindo BASIC), 8 (sem `MSCDOS.SYS`) e 9 (`MSCDOS.SYS` inválido).
 
 No modo de **48 KiB** não há tentativa nenhuma: o micro liga direto no
 BASIC da ROM B, como sempre.
 
-### Tentando de novo pelo BASIC: `CALL 49251`
+### Tentando de novo pelo BASIC: `CALL 49783`
 
 Caiu no BASIC porque o pendrive não estava encaixado? Encaixe o
 pendrive e, no prompt do BASIC, digite:
 
 ```basic
-CALL 49251
+CALL 49783
 ```
 
 A tentativa se repete inteira, com as mesmas mensagens da partida. Se
@@ -108,7 +110,7 @@ aparece e você continua no BASIC **com o programa e as variáveis
 preservados**; só arquivos abertos em `PR#3`/`PR#4` são invalidados
 pela tentativa, então feche-os antes do `CALL`.
 
-No modo de 48 KiB, o `CALL 49251` não tenta nada: responde
+No modo de 48 KiB, o `CALL 49783` não tenta nada: responde
 `MCS-CPM EXIGE JP64 EM 64KB.` e volta ao BASIC sem mudar nada. Para
 entrar no CP/M é preciso desligar, passar o JP64 para 64 KiB e ligar
 de novo.
@@ -253,7 +255,7 @@ dois mundos que dividem o pendrive, cada um com seus arquivos.
 | Sintoma | Causa provável e conserto |
 |---|---|
 | Liga direto no BASIC, sem mensagem | JP64 na posição de 48 KiB: nesse modo não há tentativa. Desligue e passe para 64 KiB. |
-| `MCS-CPM NAO CARREGADO` na partida | O motivo vem na linha seguinte e o código em `PEEK(241)`. Corrija — encaixe o pendrive, reponha o `CPM-A.IMG` na raiz — e tente de novo com `CALL 49251` no BASIC, sem desligar. |
+| `MCS-CPM NAO CARREGADO` na partida | O motivo vem na linha seguinte e o código em `PEEK(241)`. Corrija — encaixe o pendrive, reponha o `CPM-A.IMG` na raiz — e tente de novo com `CALL 49783` no BASIC, sem desligar. |
 | `CPM-A.IMG INVALIDO` | Imagem sem sistema instalado, tamanho errado ou arquivo estragado. Reponha o `CPM-A.IMG` da reserva. |
 | `NO FILE` num `DIR` | Drive ou área de usuário errados, ou disco vazio. Confira a letra do prompt e o `USER`. |
 | Programa diz que falta memória | Programa grande demais para a área livre. Feche o que der e rode a partir do drive de sistema. |

@@ -159,39 +159,40 @@ chama.
    As linhas de motivo são `SEM PENDRIVE.`, `SEM CPM-A.IMG NA RAIZ.`,
    `CPM-A.IMG INVALIDO.`, `ERRO DE LEITURA DO PENDRIVE.` e
    `CANCELADO.`, com pausa de cerca de 2 s para leitura antes do
-   banner do BASIC. O código do motivo fica em `PEEK(241)`: 1 sem
-   pendrive, 2 sem imagem, 3 imagem inválida, 4 erro de leitura,
-   5 cancelado, 6 JP64 fora de 64 KiB.
+   banner do BASIC. O código do motivo fica em `PEEK(241)`
+   (célula `$00F1`): 0 entrou no sistema, 1 sem pendrive, 2 sem
+   `CPM-A.IMG` (ou nenhum dos dois sistemas), 3 imagem inválida,
+   4 erro de leitura/timeout, 5 cancelado, 6 JP64 fora de 64 KiB,
+   7 `BOOT.TXT` pedindo BASIC, 8 sem `MSCDOS.SYS`, 9 `MSCDOS.SYS`
+   inválido — os códigos 7–9 são da convivência com o MSC-DOS.
 
 No modo **48 KiB** a partida é o BASIC de sempre, sem tentativa e sem
 mensagem.
 
-### De volta pelo BASIC: `CALL 49251`
+### De volta pelo BASIC: `CALL 49783`
 
 Já no BASIC do modo 64 KiB — porque a partida caiu no fallback, ou
 porque o pendrive só foi encaixado depois —, o comando
 
 ```basic
-CALL 49251
+CALL 49783
 ```
 
 repete a tentativa inteira, com as mesmas mensagens. O endereço
-49251 (`$C063`) é o vetor proposto, o primeiro após a tabela de
-saltos `$C000–$C060`, a confirmar livre na rodada da ROM B; se estiver
-ocupado, vale o primeiro vetor livre seguinte e o decimal publicado no
-manual muda junto. O `CALL` do BASIC do MC-1000 é numérico decimal,
+49783 (`$C277`) é o vetor final fechado na integração da ROM B
+(25/12/2026). O `CALL` do BASIC do MC-1000 é numérico decimal,
 como o `CALL 49169` do manual original.
 
 - **Se a tentativa falhar**, volta ao BASIC com a mensagem do motivo e
   o código em `PEEK(241)`, com **programa e variáveis preservados**: a
   tentativa só usa a faixa reservada `$B800–$BFFF` e a área de trabalho
-  da ROM B, e o BASIC do modo 64 KiB nasce com o HIMEM abaixo da faixa
-  reservada justamente para isso. O que não se preserva: arquivos
+  da ROM B, e o BASIC do modo 64 KiB nasce com o HIMEM em `$B7FF`,
+  logo abaixo da faixa reservada, justamente para isso. O que não se preserva: arquivos
   abertos em `PR#3`/`PR#4` são invalidados pela tentativa — feche-os
   antes do `CALL` — e o canal de saída volta ao `PR#0`.
 - **Se a tentativa der certo**, é troca de sistema: o CP/M toma a
   máquina e o programa BASIC não é retomável. Salve antes se importar.
-- **No modo 48 KiB**, `CALL 49251` não tenta nada: mostra
+- **No modo 48 KiB**, `CALL 49783` não tenta nada: mostra
   `MCS-CPM EXIGE JP64 EM 64KB.`, põe 6 em `PEEK(241)` e volta ao BASIC
   sem mudar nada. É erro limpo, não erro de BASIC: dentro de um
   programa, a execução continua na instrução seguinte.
@@ -220,6 +221,12 @@ Boot quente (fim de programa, `Ctrl-C` no CP/M): a BIOS relê CCP e
 BDOS da área de sistema da imagem, pulando o setor de cabeçalho, sem
 passar pela flash.
 
+**Entrada do sistema (fechada com a ROM B):** o carregador entrega a
+máquina à BIOS em `$F200` com `A=0` (MCS-CPM), `PEEK(241)=0`,
+interrupções desligadas (`DI`) e `SP=$BFE0`, depois de validar o
+cabeçalho de 128 bytes (assinatura, versão 1, carga `$DC00`, tamanho
+e soma16) com o topo já em RAM.
+
 ## Origem e licença dos componentes
 
 Detalhe arquivo a arquivo em `docs/ORIGEM.md`. Em resumo:
@@ -247,49 +254,28 @@ utilitários nas imagens, ferramenta estendida (`adiciona`, `sistema`,
 bytes na faixa `$B800–$BFFF`), testado com stubs dos pontos de
 integração. Nenhuma ROM foi remontada nesta frente.
 
-Pontos de integração que a ROM B precisa declarar ao integrar o
-carregador (cabeçalho de `src/carregador-boot.asm`):
+**Integração com a ROM B fechada em 25/12/2026** (frente própria):
+vetor final do `CALL 49783` (`$C277`), `PEEK(241)` na célula
+`$00F1` com os códigos 0–9 acima, entrada em `$F200` com `A=0`,
+`DI` e `SP=$BFE0`, HIMEM do modo 64 nascendo em `$B7FF` com a faixa
+`$B800–$BFFF` reservada, cabeçalho validado com o topo em RAM. A
+ROM B local nova tem CRC32 `be08421c`, suítes 1.832/1.832, ainda
+nada publicado.
 
-1. `ROMB_PRINT` — imprimir string terminada em zero na tela de texto.
-2. `ROMB_TECLA` — ler tecla sem esperar (0 = nenhuma, 3 = CTRL-C).
-3. `PEEK_241` — endereço do código de motivo lido por `PEEK(241)`
-   (provisório `$00F1`).
-4. `CURSOR_CEL` — célula do cursor na tela de texto (`$015B` na ROM
-   original), para os pontos de progresso.
-5. **Leitura do JP64/MODE64** — o desenho inicial dizia porta `$0C`
-   bit 1, mas `$0C` é a Centronics da PL48 de E/S; onde o estado do
-   JP64 é legível por software precisa ser declarado pelo hardware/
-   ROM B. O carregador isola isso em `PORTA_STATUS`/`BIT_JP64`.
-6. HIMEM do BASIC modo 64 abaixo de `$B800` e o vetor do `CALL 49251`.
-7. Banco do BASIC e vetor de reset para o `BASIC.COM` voltar
-   (`OUT $0A,0` + `JP $C000` é a hipótese atual).
-
-Pendente: rodada da ROM B com o banco do carregador e, com a PL48 modo
-64 em mãos, teste em hardware — CH376S/pendrive reais, MC6847, teclado,
+Resta confirmar nesta frente a volta ao BASIC pelo `BASIC.COM`
+(`OUT $0A,0` + `JP $C000` segue hipótese): no modo 64 KiB o gancho
+de partida roda de novo, então a volta pode cair outra vez na busca
+do MCS-CPM em vez de parar no BASIC. E, com a PL48 modo 64 em mãos,
+o teste em hardware — CH376S/pendrive reais, MC6847, teclado,
 Centronics e serial de verdade não foram provados em emulador.
 
-## Fila da ROM B (próxima rodada autorizada)
+## Fila da ROM B — fechada na integração
 
-Registrado em 25/12/2026, sem remontar ROM nenhuma — a regra de Marcelo
-é perguntar antes de refazer as ROMs. A rodada que ele autorizar
-implementa, a partir de `src/carregador-boot.asm`:
-
-1. Gancho de partida: no reset com JP64 em 64 KiB, antes do banner do
-   BASIC, chamar a tentativa do MCS-CPM com as mensagens declaradas;
-   no modo 48 KiB, partida intacta.
-2. Vetor do `CALL`: confirmar `$C063` livre (ou o primeiro vetor livre
-   após `$C060`), publicar o decimal no manual e ligar o vetor à mesma
-   tentativa, com o erro limpo do modo 48 KiB.
-3. Faixa reservada `$B800–$BFFF` no modo 64 KiB: HIMEM do BASIC abaixo
-   dela só nesse modo, sem mudar o modo 48 KiB nem os `PEEK` de sempre.
-4. Mensagens, timeouts (5 s de montagem, teto de 20 s, pausa de 2 s no
-   fallback), cancelamento por `CTRL-C` antes da virada do topo,
-   códigos de motivo em `PEEK(241)` e preservação de programa e
-   variáveis na falha pelo `CALL`, com invalidação declarada dos
-   arquivos `PR#3`/`PR#4`.
-5. Validação da imagem: tamanho exato, cabeçalho da área de sistema e
-   soma, com desfazimento da virada do topo em qualquer falha tardia.
-6. Declarar os pontos de integração listados em "Estado e próximos
-   passos" (impressão, tecla, `PEEK(241)`, cursor, leitura do JP64,
-   HIMEM, vetor do CALL, banco do BASIC). Cabeçalho e sistema já estão
-   gravados no `CPM-A.IMG`; a tentativa já tem o que carregar.
+Registrado em 25/12/2026, sem remontar ROM nenhuma nesta frente — a
+regra de Marcelo é perguntar antes de refazer as ROMs. A rodada da
+ROM B (frente própria) fechou a integração: gancho de partida no
+modo 64 KiB, vetor final `CALL 49783` (`$C277`), faixa reservada
+`$B800–$BFFF` com HIMEM nascendo em `$B7FF`, mensagens e códigos de
+`PEEK(241)` 0–9, validação do cabeçalho com o topo em RAM e entrada
+em `$F200` com `A=0`, `DI`, `SP=$BFE0`. ROM B local CRC32
+`be08421c`, suítes 1.832/1.832, nada publicado ainda.

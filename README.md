@@ -11,7 +11,7 @@ ao MC-1000 equipado com a PL48. Com o jumper JP64 na posição de 64 KiB, a
 SRAM da placa cobre todo o espaço de endereços e a partida tenta buscar
 o MCS-CPM no pendrive, mostrando mensagem ao usuário: se o pendrive ou
 o conteúdo correto faltarem, o BASIC carrega normalmente, e já no BASIC
-o comando `CALL 49251` tenta de novo. Com o sistema carregado, a flash
+o comando `CALL 49783` tenta de novo. Com o sistema carregado, a flash
 da ROM B sai da frente e a máquina passa a rodar CP/M com
 área de programas de quase 55 KiB, console de 64 colunas × 24 linhas em software,
 impressora Centronics, serial RS-232 e discos guardados como arquivos-imagem
@@ -44,7 +44,7 @@ no pendrive.
   pendências.
 - `src/carregador-boot.asm` — carregador que viverá num banco da flash da
   ROM B: partida automática no modo de 64 KiB com mensagens, fallback ao
-  BASIC em qualquer falha, nova tentativa pelo `CALL 49251`, validação da
+  BASIC em qualquer falha, nova tentativa pelo `CALL 49783`, validação da
   imagem e virada do topo para o CP/M. Pontos de integração com a ROM B
   declarados no cabeçalho do fonte.
 - `ferramentas/monta-imagem.py` — ferramenta que cria e inspeciona as

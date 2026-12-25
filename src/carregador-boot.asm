@@ -4,7 +4,7 @@
 ; Especificacao de Marcelo (25/12/2026): com a PL48 em 64 KiB, a
 ; partida tenta buscar o MCS-CPM no pendrive mostrando mensagem ao
 ; usuario; sem pendrive ou sem o conteudo correto, carrega o BASIC
-; normalmente. Ja no BASIC, CALL 49251 tenta carregar de novo.
+; normalmente. Ja no BASIC, CALL 49783 tenta carregar de novo.
 ;
 ; Este modulo e completo e montavel, mas vive num banco da flash da
 ; ROM B: a integracao (gancho de partida, vetor do CALL, faixa
@@ -26,7 +26,7 @@
 ;                (ou confirmar o teste de RAM descrito em
 ;                docs/ARQUITETURA.md).
 ; Entradas neste banco: +0 PARTIDA (gancho de reset, so tenta com
-; JP64 em 64 KiB), +3 CALL_CPM (alvo do vetor $C063 = CALL 49251,
+; JP64 em 64 KiB), +3 CALL_CPM (alvo do vetor $C277 = CALL 49783,
 ; a confirmar livre na ROM B; se ocupado, primeiro vetor livre apos
 ; $C060 e o decimal do manual muda junto).
 ;
@@ -44,7 +44,7 @@ ifndef ROMB_TECLA
 ROMB_TECLA      equ     $0000
 endif
 ifndef PEEK_241
-PEEK_241        equ     $00F1   ; provisoria: celula livre a confirmar
+PEEK_241        equ     $00F1   ; confirmado na integracao ROM B
 endif
 ifndef CURSOR_CEL
 CURSOR_CEL      equ     $015B   ; CURSOR_POS da ROM original

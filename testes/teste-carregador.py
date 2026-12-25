@@ -170,7 +170,7 @@ check("CALL em 48 KiB: erro limpo, PEEK(241)=6, volta",
 # ------------------------------------------------------ CALL sucesso
 maq = cenario(imagens())
 maq.m.pc = 0xC003
-check("CALL 49251 em 64 KiB: entra no CP/M",
+check("CALL 49783 em 64 KiB: entra no CP/M",
       maq.roda_ate("A>", 60_000_000), repr(maq.mensagens))
 
 print(f"\n{ok}/{tot} testes do carregador")
