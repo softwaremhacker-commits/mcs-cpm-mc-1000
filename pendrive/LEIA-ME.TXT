@@ -21,18 +21,28 @@ PARA ENTRAR NO CP/M
    MCS-CPM EXIGE JP64 EM 64KB.
 
 Console de 64 colunas x 24 linhas.
-Drive A: e o CPM-A.IMG (sistema). Drive B: e o CPM-B.IMG
-(trabalho). Um CPM-C.IMG opcional vira o drive C:.
+Drive A: e o CPM-A.IMG (sistema e utilitarios). Drive B: e o
+CPM-B.IMG (trabalho). Um CPM-C.IMG opcional vira o drive C:.
+
+COMANDOS
+Internos: DIR ERA REN TYPE SAVE USER.
+Utilitarios no A:: STAT PIP ED ASM LOAD DDT SUBMIT XSUB DUMP
+(Digital Research) e FORMAT COPY BASIC OLA (do MCS-CPM).
+Exemplos: DIR, TYPE LEIA-ME.TXT, STAT, PIP B:=A:OLA.COM, OLA.
 
 PARA VOLTAR AO BASIC
-Desligue, volte o JP64 para 48 KiB e ligue de novo.
+Digite BASIC no prompt, ou desligue, volte o JP64 para 48 KiB
+e ligue de novo.
 
 CUIDADOS
 - Jumper so com o micro desligado.
 - Nao retire o pendrive com programa gravando.
 - Faca reserva dos arquivos .IMG de vez em quando: sao arquivos
   comuns, copiar e facil.
+- FORMAT B: apaga o drive B: inteiro. COPY B: C: copia o disco
+  inteiro para o outro drive, sobrescrevendo o destino.
 
 O manual completo de uso esta em docs/MANUAL-DE-USO.md no projeto
-MCS-CPM. Estado: projeto em construcao; a entrada no CP/M depende
-da rodada da ROM B com o carregador e da PL48 no modo de 64 KiB.
+MCS-CPM. Estado: sistema montado e testado em emulador; a entrada
+no CP/M depende da rodada da ROM B com o carregador e da PL48 no
+modo de 64 KiB, sem teste em hardware ainda.

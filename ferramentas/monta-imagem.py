@@ -10,6 +10,9 @@ Uso:
   monta-imagem.py lista CPM-A.IMG                lista o diretorio
   monta-imagem.py verifica CPM-A.IMG             confere estrutura e arquivos
   monta-imagem.py extrai CPM-A.IMG NOME.EXT destino
+  monta-imagem.py adiciona CPM-A.IMG arquivo ... adiciona a imagem existente
+  monta-imagem.py sistema CPM-A.IMG sistema.bin  grava cabecalho e sistema
+  monta-imagem.py cabecalho CPM-A.IMG            mostra e confere o cabecalho
 """
 import os
 import sys
@@ -97,7 +100,8 @@ def adiciona(img, caminho, usuario=0):
 
 def cria(destino, arquivos):
     img = bytearray([0xE5]) * TAMANHO
-    # Area de sistema zerada (carregador/CCP/BDOS entram na integracao).
+    # Area de sistema zerada; o comando "sistema" grava cabecalho e
+    # CCP/BDOS/BIOS nela.
     img[:INICIO_DIR] = bytes(INICIO_DIR)
     for arq in arquivos:
         nome, ext, tam = adiciona(img, arq)
@@ -139,6 +143,8 @@ def verifica(caminho):
                 assert b not in dono, f"bloco {b} em duas entradas"
                 dono[b] = i
     print(f"{caminho}: estrutura OK, {len(dono)} blocos de dados conferidos")
+    if img[:7] == b"MCS-CPM":
+        confere_cabecalho(img, caminho)
 
 
 def extrai(caminho, nome_ext, destino):
@@ -166,6 +172,65 @@ def extrai(caminho, nome_ext, destino):
     print(f"{nome_ext} -> {destino} ({len(dados)} bytes)")
 
 
+
+def adiciona_existente(caminho, arquivos):
+    img = bytearray(open(caminho, "rb").read())
+    assert len(img) == TAMANHO, f"tamanho {len(img)} != {TAMANHO}"
+    for arq in arquivos:
+        nome, ext, tam = adiciona(img, arq)
+        print(f"adicionado {nome}.{ext} ({tam} bytes)")
+    with open(caminho, "wb") as f:
+        f.write(img)
+
+
+def grava_sistema(caminho, sistema_bin):
+    """Grava cabecalho (setor 0) e sistema (CCP/BDOS/BIOS) nas
+    trilhas reservadas. Formato do cabecalho: docs/ARQUITETURA.md."""
+    sistema = open(sistema_bin, "rb").read()
+    assert 0 < len(sistema) <= INICIO_DIR - SETOR, \
+        f"sistema de {len(sistema)} bytes nao cabe nas trilhas reservadas"
+    img = bytearray(open(caminho, "rb").read())
+    assert len(img) == TAMANHO, f"tamanho {len(img)} != {TAMANHO}"
+    cab = bytearray(SETOR)
+    cab[0:7] = b"MCS-CPM"
+    cab[8] = 1                                  # versao do formato
+    cab[9:11] = (0xDC00).to_bytes(2, "little")  # endereco de carga
+    cab[11:13] = len(sistema).to_bytes(2, "little")
+    cab[13:15] = (sum(sistema) & 0xFFFF).to_bytes(2, "little")
+    img[:SETOR] = cab
+    img[SETOR:SETOR + len(sistema)] = sistema
+    img[SETOR + len(sistema):INICIO_DIR] = \
+        bytes(INICIO_DIR - SETOR - len(sistema))
+    with open(caminho, "wb") as f:
+        f.write(img)
+    print(f"{caminho}: sistema de {len(sistema)} bytes gravado, "
+          f"soma16 {sum(sistema) & 0xFFFF:04X}")
+
+
+def confere_cabecalho(img, caminho="imagem"):
+    assert img[0:7] == b"MCS-CPM" and img[7] == 0, \
+        f"{caminho}: sem assinatura MCS-CPM"
+    assert img[8] == 1, f"{caminho}: versao de formato {img[8]}"
+    carga = int.from_bytes(img[9:11], "little")
+    tamanho = int.from_bytes(img[11:13], "little")
+    soma = int.from_bytes(img[13:15], "little")
+    assert carga == 0xDC00, f"{caminho}: carga ${carga:04X} != $DC00"
+    assert 0 < tamanho <= INICIO_DIR - SETOR, \
+        f"{caminho}: tamanho de sistema {tamanho}"
+    real = sum(img[SETOR:SETOR + tamanho]) & 0xFFFF
+    assert real == soma, \
+        f"{caminho}: soma16 {real:04X} != cabecalho {soma:04X}"
+    print(f"{caminho}: cabecalho MCS-CPM v1, carga $DC00, "
+          f"sistema {tamanho} bytes, soma16 {soma:04X} OK")
+    return tamanho
+
+
+def cabecalho(caminho):
+    img = open(caminho, "rb").read()
+    assert len(img) == TAMANHO, f"tamanho {len(img)} != {TAMANHO}"
+    confere_cabecalho(img, caminho)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "cria":
@@ -176,6 +241,12 @@ if __name__ == "__main__":
         verifica(sys.argv[2])
     elif cmd == "extrai":
         extrai(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif cmd == "adiciona":
+        adiciona_existente(sys.argv[2], sys.argv[3:])
+    elif cmd == "sistema":
+        grava_sistema(sys.argv[2], sys.argv[3])
+    elif cmd == "cabecalho":
+        cabecalho(sys.argv[2])
     else:
         print(__doc__)
         sys.exit(1)

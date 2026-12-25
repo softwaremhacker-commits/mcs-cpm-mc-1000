@@ -80,6 +80,9 @@ Imagem de 4 MiB, pronta para a raiz do pendrive da PL48.
 
 Uso:
   monta-imagem.py cria CPM-A.IMG [arquivo ...]   cria imagem e adiciona arquivos
+  monta-imagem.py adiciona CPM-A.IMG arquivo ... adiciona a imagem existente
+  monta-imagem.py sistema CPM-A.IMG sistema.bin  grava sistema na area reservada
+  monta-imagem.py cabecalho CPM-A.IMG            mostra e confere o cabecalho
   monta-imagem.py lista CPM-A.IMG                lista o diretorio
   monta-imagem.py verifica CPM-A.IMG             confere estrutura e arquivos
   monta-imagem.py extrai CPM-A.IMG NOME.EXT destino
@@ -124,8 +127,8 @@ sistema, se for o caso.
 
 ## Uso, comando a comando
 
-A ferramenta tem quatro comandos: `cria`, `lista`, `verifica` e
-`extrai`. Todos trabalham sobre o arquivo-imagem indicado e nenhum
+A ferramenta tem sete comandos: `cria`, `adiciona`, `sistema`,
+`cabecalho`, `lista`, `verifica` e `extrai`. Todos trabalham sobre o arquivo-imagem indicado e nenhum
 deles toca no pendrive diretamente — quem copia a imagem para o
 pendrive é você, pelo gerenciador de arquivos do PC.
 
@@ -287,10 +290,36 @@ restinho no editor. Num programa `.COM`, o enchimento não atrapalha.
 5. Ejete o pendrive pelo sistema do PC antes de retirar, para a
    cópia terminar de gravar.
 
-Para acrescentar um arquivo a um disco que já existe, o caminho é
-recriar a imagem com a lista completa — os arquivos que já estavam
-mais o novo. Guarde antes uma cópia da imagem antiga, se ela tiver
-trabalho feito no MC-1000 que não esteja em outro lugar.
+Para acrescentar um arquivo a um disco que já existe, use o
+`adiciona`, que entra no diretório e nos blocos livres sem tocar no
+restante da imagem:
+
+```
+python3 monta-imagem.py adiciona CPM-A.IMG PROGRAMA.COM
+```
+
+Se um arquivo de mesmo nome já existir dentro da imagem, ele é
+substituído. Guarde antes uma cópia da imagem, se ela tiver trabalho
+feito no MC-1000 que não esteja em outro lugar.
+
+### sistema e cabecalho — a área reservada de boot
+
+O disco de sistema `CPM-A.IMG` guarda, nas 2 trilhas reservadas, o
+cabeçalho `MCS-CPM` e o sistema (CCP + BDOS + BIOS) que o
+carregador de boot lê ao ligar. Quem grava é o comando `sistema`:
+
+```
+python3 monta-imagem.py sistema CPM-A.IMG sistema.bin
+python3 monta-imagem.py cabecalho CPM-A.IMG
+```
+
+O `sistema` grava o cabeçalho (assinatura, versão, endereço de
+carga `$DC00`, tamanho e soma de conferência) e o binário logo
+depois, zerando o resto da área reservada. O `cabecalho` mostra
+esses dados e confere a soma; o `verifica` também confere o
+cabeçalho quando a assinatura está presente. O `sistema.bin` é
+produzido pela montagem do projeto (`build/monta-sistema.py`); a
+imagem `CPM-A.IMG` entregue já vem com o sistema gravado.
 
 ### Trazer de volta um arquivo criado no MC-1000
 
@@ -326,16 +355,15 @@ trabalho feito no MC-1000 que não esteja em outro lugar.
   convertam para o mesmo nome 8.3 vão colidir dentro da imagem —
   renomeie antes de montar.
 - **Área de sistema reservada.** As 2 primeiras trilhas da imagem
-  nascem zeradas e reservadas para o carregador, o CCP e o BDOS. A
-  ferramenta **não** grava o sistema nela: essa gravação faz parte
-  da integração do MCS-CPM. Uma imagem recém-criada tem a estrutura e
-  os arquivos, mas ainda não dá boot sozinha.
+  guardam o cabeçalho e o sistema (CCP + BDOS + BIOS). Uma imagem
+  recém-criada pelo `cria` nasce com essa área zerada; o comando
+  `sistema` grava o sistema nela. A `CPM-A.IMG` entregue já vem com
+  o sistema gravado e conferido pelo `cabecalho`.
 - **O que a ferramenta não faz:**
   - não formata nem apaga o pendrive — ela só cria e lê arquivos
     `.IMG` no PC;
-  - não apaga nem substitui um arquivo individual dentro de uma
-    imagem existente — para mudar o conteúdo, recria-se a imagem;
-  - não grava CCP, BDOS nem BIOS na área de sistema;
+  - não apaga um arquivo individual dentro de uma imagem existente
+    (apagar é pelo `ERA` do CP/M; substituir é pelo `adiciona`);
   - não converte arquivos de outros formatos de disco CP/M — a
     geometria é a do MCS-CPM, declarada acima.
 - **Sobrescrita sem aviso.** O `cria` escreve por cima de uma imagem
@@ -359,8 +387,8 @@ trabalho feito no MC-1000 que não esteja em outro lugar.
   atual. Confira o nome e o caminho, ou entre na pasta onde a imagem
   e os arquivos estão antes de rodar o comando.
 - **A tela de ajuda aparece em vez do comando** — o comando foi
-  digitado errado ou faltou. Os comandos são `cria`, `lista`,
-  `verifica` e `extrai`, em minúsculas, logo depois do nome da
+  digitado errado ou faltou. Os comandos são `cria`, `adiciona`, `sistema`,
+  `cabecalho`, `lista`, `verifica` e `extrai`, em minúsculas, logo depois do nome da
   ferramenta.
 
 ## Perguntas frequentes
@@ -374,9 +402,9 @@ Sim: um `CPM-C.IMG` na raiz do pendrive é o drive `C:`. Crie-o com o
 mesmo `cria`, com os arquivos que quiser.
 
 **Como coloco um programa novo no disco de sistema?**
-Recrie o `CPM-A.IMG` com a lista completa de arquivos, incluindo o
-programa novo, verifique e copie por cima da imagem no pendrive.
-Guarde antes uma cópia da imagem antiga.
+Use o `adiciona` sobre o `CPM-A.IMG`, verifique e copie a imagem por
+cima da que está no pendrive. Guarde antes uma cópia da imagem
+antiga.
 
 **O arquivo extraído veio maior que o original. Está errado?**
 Não. O CP/M conta tamanho em registros de 128 bytes, então a
@@ -384,9 +412,10 @@ extração sai arredondada para cima, com enchimento no fim. Em texto,
 apague o restinho; em programa, ele não atrapalha.
 
 **A imagem criada já dá boot no MC-1000?**
-Ainda não sozinha: a área de sistema nasce zerada e recebe o
-carregador, o CCP e o BDOS na integração do MCS-CPM. A estrutura e
-os arquivos já ficam prontos e conferidos pela ferramenta.
+A `CPM-A.IMG` entregue, sim: ela já traz cabeçalho e sistema
+gravados. Uma imagem nova do `cria` nasce com a área de sistema
+zerada e só dá boot depois do comando `sistema`. O boot em si
+depende da ROM B com o carregador e da PL48 em 64 KiB.
 
 **Posso usar a ferramenta sem o MC-1000 e sem a PL48?**
 Pode. Ela roda só no PC e serve para preparar e inspecionar as

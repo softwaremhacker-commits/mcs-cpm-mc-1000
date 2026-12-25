@@ -1,0 +1,20 @@
+{
+ "ccp": {
+  "bytes": 2034,
+  "crc32": "87a5f52b"
+ },
+ "bdos": {
+  "bytes": 3566,
+  "crc32": "095ea73a"
+ },
+ "bios": {
+  "bytes": 3581,
+  "livre": 3,
+  "crc32": "08c860ab"
+ },
+ "sistema": {
+  "bytes": 9216,
+  "crc32": "f716eeed",
+  "soma16": 33128
+ }
+}

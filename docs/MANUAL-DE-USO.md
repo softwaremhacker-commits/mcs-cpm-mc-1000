@@ -169,12 +169,19 @@ argumentos; quase todos aceitam `?` ou nenhum argumento para mostrar ajuda.
 | `SUBMIT` | Executa uma lista de comandos guardada num arquivo `.SUB` |
 | `DUMP` | Mostra o conteúdo de um arquivo em hexadecimal |
 
-Dois comandos são próprios do MCS-CPM:
+Estes comandos são próprios do MCS-CPM:
 
-- `FORMAT` — cria ou limpa um arquivo-imagem de disco no pendrive. Apaga
-  tudo que houver no drive escolhido; pede confirmação.
-- `COPY` — copia um disco inteiro para outro arquivo-imagem, para fazer
-  reserva do disco de trabalho: `COPY B: C:`.
+- `FORMAT B:` (ou `C:`) — limpa o disco de trabalho, apagando todos os
+  arquivos dele; pede confirmação. O disco de sistema `A:` não é
+  formatado, para o sistema não se apagar.
+- `COPY B: C:` — copia um disco inteiro para outro, setor a setor, para
+  fazer reserva do disco de trabalho. É lento por natureza: são 32768
+  setores, e um pontinho marca cada trilha copiada.
+- `BASIC` — encerra o CP/M e volta ao BASIC da ROM B sem desligar.
+- `OLA` — programa de exemplo: saúda, cria o arquivo `TESTE.TXT`, grava,
+  relê e confere. Serve para provar que o disco está gravando.
+
+O `XSUB`, companheiro do `SUBMIT`, também está no disco de sistema.
 
 ## 7. Rodando programas
 
@@ -213,8 +220,11 @@ se perde, mas o arquivo que estava sendo gravado pode ficar incompleto.
 - A **serial RS-232** da PL48 é o dispositivo auxiliar `AUX:`: serve para
   trocar arquivos com outro micro por cabo, com programas de transferência
   como o PIP em modo serial ou utilitários próprios.
-- O teclado PS/2, quando ligado, funciona como o teclado do micro, com a
-  vantagem das teclas de função e do bloco numérico.
+- O teclado PS/2, quando ligado, funciona como o teclado do micro, no
+  leiaute americano (US): as setas mandam os códigos VT52 de cursor e o
+  bloco numérico digita números e sinais. Nem o teclado do micro nem o
+  PS/2 têm repetição automática de tecla no CP/M: segurar a tecla digita
+  uma vez só.
 
 ## 9. Voltando ao BASIC
 
@@ -229,7 +239,9 @@ dois mundos que dividem o pendrive, cada um com seus arquivos.
 ## 10. Cuidados
 
 - Jumper só com o micro desligado.
-- Pendrive só sai com o prompt parado, sem programa gravando.
+- Pendrive só sai com o prompt parado, sem programa gravando. Para trocar
+  de pendrive, desligue ou volte ao BASIC e entre de novo: o sistema não
+  relê o pendrive trocado no meio da sessão.
 - Faça reserva do `CPM-B.IMG` de vez em quando, copiando o arquivo no
   computador ou com o comando `COPY`. É um arquivo comum: copiar é fácil.
 - O disco de sistema `CPM-A.IMG` também merece uma cópia guardada. Se ele

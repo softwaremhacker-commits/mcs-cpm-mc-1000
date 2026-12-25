@@ -26,12 +26,27 @@ no pendrive.
 - `docs/MANUAL-MONTA-IMAGEM.md` — manual de instalação e uso da
   ferramenta `monta-imagem.py`: criar, listar, verificar e extrair
   arquivos das imagens de disco.
-- `src/bios-mcs-cpm.asm` — código-fonte inicial da BIOS (console, disco pelo
-  CH376S sobre arquivo-imagem FAT, lista Centronics, auxiliar RS-232).
-- `src/carregador-boot.asm` — código-fonte do carregador que viverá num banco
-  da flash da ROM B: partida automática no modo de 64 KiB com mensagens,
-  fallback ao BASIC em qualquer falha, nova tentativa pelo `CALL 49251`,
-  validação da imagem e virada do bit de topo para o CP/M.
+- `src/bios-mcs-cpm.asm` — BIOS completa: console 64×24 no RG6, teclado do
+  micro e PS/2, disco pelo CH376S sobre `CPM-A/B/C.IMG`, Centronics,
+  RS-232, tratador RST `$38`, boot frio e quente.
+- `src/cpm22/` — fontes do CCP e do BDOS do CP/M 2.2 (origem e licença em
+  `docs/ORIGEM.md`), realocados para `$DC00`/`$E400` na montagem.
+- `src/proprios/` — utilitários próprios: `FORMAT`, `COPY`, `BASIC`, `OLA`.
+- `utilitarios/` — utilitários da Digital Research (PIP, STAT, ED, ASM,
+  LOAD, DDT, SUBMIT, XSUB, DUMP), origem em `docs/ORIGEM.md`.
+- `build/` — montagem reproduzível: busca as fontes públicas conferindo
+  SHA, monta CCP/BDOS/BIOS, grava sistema e utilitários nas imagens.
+- `testes/` — harness em emulador Z80: boot até o prompt, DIR, TYPE,
+  programa transitório, leitura/escrita, FORMAT, PS/2, Centronics e o
+  carregador de boot com os fallbacks.
+- `docs/ORIGEM.md` — origem e licença de cada peça de terceiros.
+- `RELATORIO.md` — placar da implementação: o que foi testado, CRCs e
+  pendências.
+- `src/carregador-boot.asm` — carregador que viverá num banco da flash da
+  ROM B: partida automática no modo de 64 KiB com mensagens, fallback ao
+  BASIC em qualquer falha, nova tentativa pelo `CALL 49251`, validação da
+  imagem e virada do topo para o CP/M. Pontos de integração com a ROM B
+  declarados no cabeçalho do fonte.
 - `ferramentas/monta-imagem.py` — ferramenta que cria e inspeciona as
   imagens de disco CP/M.
 - `pendrive/` — arquivos prontos para copiar à raiz do pendrive da PL48:
@@ -40,14 +55,15 @@ no pendrive.
 
 ## Estado
 
-Projeto em construção, registrado em 25/12/2026. O manual, a arquitetura, a
-ferramenta de imagens e as imagens de disco estão prontos e conferidos
-localmente. A BIOS e o carregador estão como código-fonte inicial e
-especificação: a integração com a ROM B depende de uma rodada autorizada de
-remontagem da ROM, e o teste em hardware depende da PL48 no modo de 64 KiB.
-Nenhum binário de terceiros é redistribuído neste repositório; o manual e a
-arquitetura indicam onde obter o CCP, o BDOS e os utilitários do CP/M 2.2 e
-como colocá-los nas imagens com a ferramenta incluída.
+Sistema implementado e testado em emulador em 25/12/2026: CCP/BDOS
+realocados de fontes públicas do CP/M 2.2, BIOS completa, cabeçalho e
+sistema gravados na área reservada do `CPM-A.IMG`, utilitários nas imagens
+e carregador de boot montável para a ROM B. O placar dos testes, os CRCs e
+o que não foi testável sem hardware estão em `RELATORIO.md`. Restam a
+integração do carregador à ROM B (rodada autorizada de remontagem da ROM,
+frente própria) e o teste em hardware com a PL48 no modo de 64 KiB. CCP,
+BDOS e utilitários da Digital Research são redistribuídos sob a
+autorização da DRDOS de 2022, com origem declarada em `docs/ORIGEM.md`.
 
 ## Licença e origem
 

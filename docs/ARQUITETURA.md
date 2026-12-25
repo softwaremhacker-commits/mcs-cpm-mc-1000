@@ -29,13 +29,15 @@ cerca de 54,7 KiB livres para programas `.COM`.
 |---|---|
 | `$0000–$00FF` | Página zero do CP/M: salto ao boot quente, vetor do BDOS em `$0005`, FCBs padrão em `$005C`/`$006C`, buffer DMA em `$0080` |
 | `$0100–$DBFF` | TPA — programas transitórios |
-| `$DC00–$DFFF` | CCP (2 KiB) |
-| `$E400–$EFFF` | BDOS (3,5 KiB) — endereço de entrada realocado conforme a montagem |
+| `$DC00–$E3FF` | CCP (2034 bytes montados, alocação de 2 KiB) |
+| `$E400–$F1FF` | BDOS (3566 bytes montados, entrada em `$E406`) |
 | `$F200–$FFFF` | BIOS do MCS-CPM, buffers de diretório e de setor, pilha do sistema |
 
-Os endereços exatos de CCP/BDOS seguem a montagem escolhida na rodada de
-integração; a BIOS é montada para a base `$F200` e a tabela de saltos dela
-começa nesse endereço, como manda o padrão CP/M.
+CCP e BDOS são montados dos fontes públicos do CP/M 2.2 realocados para
+essas bases (`build/monta-sistema.py`, origem em `docs/ORIGEM.md`); o BDOS
+calcula a base da BIOS como o próximo `$xx00` acima dele, `$F200`, onde
+começa a tabela de saltos padrão de 17 entradas. O sistema completo
+(CCP + BDOS + BIOS, com enchimento) tem 9216 bytes (`$2400`).
 
 ## Discos: arquivos-imagem no pendrive
 
@@ -56,8 +58,11 @@ Geometria declarada de cada imagem (4 MiB):
 - Diretório de 512 entradas.
 
 Parâmetros do bloco de disco (DPB) correspondentes: `SPT=64`, `BSH=5`,
-`BLM=31`, `EXM=1`, `DSM=1019`, `DRM=511`, `AL0=$FF`, `AL1=$00`, `CKS=128`,
-`OFF=2`.
+`BLM=31`, `EXM=1`, `DSM=1019`, `DRM=511`, `AL0=$FF`, `AL1=$00`, `CKS=0`,
+`OFF=2`. O `CKS=0` (sem vetor de conferência de diretório) é desvio
+declarado do desenho inicial: a imagem é um arquivo fixo no pendrive,
+que não é trocado no meio da sessão — trocar de pendrive exige voltar
+ao BASIC ou religar — e os 128 bytes do vetor fazem falta na BIOS.
 
 A BIOS traduz trilha/setor para posição dentro do arquivo
 (`posição = (trilha × 64 + setor) × 128`) e usa os comandos de leitura e
@@ -71,23 +76,35 @@ colunas × 24 linhas**.
 
 - **Renderização:** modo gráfico RG6 do MC6847, 256 × 192 pixels, com
   célula de caractere de 4 × 8 pixels — 64 células na horizontal e 24 na
-  vertical, sem sobra. Fonte própria da BIOS, glifo de 3 × 7 pixels com
-  1 pixel de respiro à direita e 1 linha em branco embaixo. Monocromático
-  no par de cores do RG6; inverso por célula invertendo os bits do glifo
-  (atributo guardado junto do caractere no buffer, bit 7).
-- **Buffer de tela:** sombra de texto de 64 × 24 = 1.536 bytes na região da
-  BIOS (`$F200–$FFFF`, 3.584 bytes). Cabe sem mudar o mapa: restam cerca de
-  2 KiB para código da BIOS, fonte, tabelas e buffers de disco — a conta é
-  conferida na montagem da BIOS; se estourar, a saída declarada é descer a
-  base da BIOS e encolher a TPA na mesma medida, nunca espremer o buffer.
-  Rolagem copia o buffer de texto (1.472 bytes) e redesenha as linhas
-  afetadas na VRAM, em vez de mover o mapa de bits inteiro.
+  vertical, sem sobra. Fonte própria da BIOS (a mesma do texto de 64
+  colunas/TXPRN do projeto), glifo de 4 × 6 pixels com respiro vertical.
+  Monocromático no par de cores do RG6; o inverso (`ESC p`/`ESC q` do
+  VT52) é estado de desenho: o que se escreve com inverso ligado sai
+  invertido.
+- **Sem sombra de texto (desvio declarado):** o desenho inicial previa
+  sombra de 64 × 24 = 1.536 bytes, mas ela não coube em `$F200–$FFFF`
+  (3.584 bytes) junto de fonte, tabelas de teclado, buffers de disco e
+  código — a BIOS montada ocupa 3581 dos 3584 bytes. A rolagem move o
+  mapa de bits na própria VRAM (5888 bytes) e limpa a última linha; não
+  há atributo por célula guardado. O mapa de memória não mudou e a TPA
+  ficou inteira.
 - **Quebra de linha:** automática na coluna 64, sem rolagem horizontal.
   Linha de programa de época feita para 80 colunas ocupa duas linhas do
   console. Posicionamento absoluto de cursor (VT52/ADM-3A, interpretados na
   BIOS) limita a coluna a 63 e a linha a 23.
-- **Cursor:** bloco invertido sobre a célula atual, piscando pelo tratador
-  do `RST $38` do 555.
+- **Cursor:** bloco invertido sobre a célula atual. O tratador do
+  `RST $38` do 555 só conta o tempo (relógio de 16 bits e contador de
+  piscamento, preservando AF/HL); quem desenha e apaga o cursor é a
+  espera de tecla da BIOS, nunca a interrupção — a IRQ não toca VRAM
+  nem AY.
+- **Terminais:** VT52 (`ESC A/B/C/D/H/I/J/K/Y`, `ESC E`, `ESC p/q`) e
+  ADM-3A (`ESC =`, `ESC T`), além de CR, LF, BS, TAB, FF, `^Z`, `^K` e
+  `^^`. Quebra pendente na coluna 64: linha de exatamente 64 colunas
+  seguida de CRLF não gera linha em branco extra.
+- **Teclados:** matriz do MC-1000 pelo AY-3-8910, com debounce de duas
+  varreduras e sem repetição automática; PS/2 da PL48 (scancodes
+  conjunto 2, leiaute US, setas como sequências VT52), fila de 8 bytes.
+  Sem auto-repeat é desvio declarado, por espaço na BIOS.
 - **Relação com a ROM B:** o console não usa o `COLUMN 80` da ROM B; é
   renderização própria da BIOS sobre o RG6, porque a ROM B sai da frente
   quando o topo vira RAM. A rotina de texto gráfico da ROM B (TXPRN) serve
@@ -121,8 +138,7 @@ chama.
    nunca fica presa esperando o CP/M.
 3. Abre `CPM-A.IMG` na raiz e valida: tamanho de **4 MiB exatos** e o
    cabeçalho da área de sistema (formato abaixo). Imagem sem sistema
-   instalado — inclusive as imagens atuais do projeto, com a área de
-   sistema zerada — reprova aqui, como deve ser.
+   instalado reprova aqui, como deve ser.
 4. Mostra `CARREGANDO MCS-CPM` com um ponto por KiB lido, copia o
    carregador residente para a faixa reservada `$B800–$BFFF`, vira o
    topo para RAM de lá (`OUT $0A, banco OR $C0`), lê o sistema para
@@ -196,9 +212,9 @@ O primeiro setor de 128 bytes da imagem é o cabeçalho; o sistema
 
 O carregador confere assinatura, versão, endereço e tamanho antes da
 virada do topo, e a soma depois da leitura, já com o topo em RAM; soma
-errada desfaz a virada e cai no fallback como imagem inválida. Gravar
-cabeçalho e sistema na imagem é trabalho da rodada de integração
-(ferramenta e montagem CCP/BDOS/BIOS), registrado na fila abaixo.
+errada desfaz a virada e cai no fallback como imagem inválida. Cabeçalho e sistema já vêm gravados no `CPM-A.IMG` entregue; quem grava
+é o comando `sistema` do `monta-imagem.py` sobre o `sistema.bin` da
+montagem (`build/monta-sistema.py`).
 
 Boot quente (fim de programa, `Ctrl-C` no CP/M): a BIOS relê CCP e
 BDOS da área de sistema da imagem, pulando o setor de cabeçalho, sem
@@ -206,34 +222,51 @@ passar pela flash.
 
 ## Origem e licença dos componentes
 
-- BIOS e carregador: código próprio deste projeto, em `src/`.
-- CCP, BDOS e utilitários clássicos (`STAT`, `PIP`, `ED`, `ASM`, `LOAD`,
-  `DDT`, `SUBMIT`, `DUMP`): obra da Digital Research. Desde 2022 a DRDOS,
-  Inc. autoriza usar, distribuir, modificar e melhorar o CP/M e derivados da
-  Digital Research. Mesmo assim, esta primeira entrega **não** redistribui
-  esses binários: as imagens saem com a estrutura pronta e os arquivos de
-  texto do projeto, e a ferramenta `monta-imagem.py` coloca nelas os
-  binários que o usuário obtiver das fontes públicas (Computer History
-  Museum e arquivos da comunidade CP/M). Numa rodada seguinte, com a
-  montagem CCP/BDOS realocada conferida, os utilitários podem entrar nas
-  imagens com a origem declarada arquivo a arquivo.
-- Programas de terceiros (editores, linguagens, jogos) não fazem parte do
-  projeto.
+Detalhe arquivo a arquivo em `docs/ORIGEM.md`. Em resumo:
+
+- BIOS, carregador e utilitários próprios (`FORMAT`, `COPY`, `BASIC`,
+  `OLA`): código próprio deste projeto, em `src/`.
+- CCP e BDOS: fontes públicos do CP/M 2.2 (repositório brouhaha/cpm22,
+  commit fixado), realocados sem mudança de comportamento.
+- Utilitários clássicos (`PIP`, `STAT`, `ED`, `ASM`, `LOAD`, `DDT`,
+  `SUBMIT`, `XSUB`, `DUMP`): distribuição DRI via RomWBW, commit fixado,
+  com os patches declarados em `docs/ORIGEM.md` — inclusive o DDT usando
+  RST 6, que convém aqui porque RST 7 é a IRQ do 555.
+- A redistribuição se apoia na autorização da DRDOS, Inc. de 2022-07-07
+  (`src/cpm22/LICENSE.txt`), que permite usar, distribuir, modificar e
+  melhorar o CP/M e derivados da Digital Research.
+- Programas de outras empresas não fazem parte do projeto.
 
 ## Estado e próximos passos
 
-Pronto e conferido localmente: manual de uso, esta arquitetura, ferramenta
-de imagens e as imagens `CPM-A.IMG`/`CPM-B.IMG` geradas e verificadas por
-leitura de volta com a própria ferramenta.
+Implementado e testado em emulador em 25/12/2026 (placar em
+`RELATORIO.md`): CCP/BDOS realocados, BIOS completa ocupando 3581 dos
+3584 bytes de `$F200–$FFFF`, cabeçalho e sistema no `CPM-A.IMG`,
+utilitários nas imagens, ferramenta estendida (`adiciona`, `sistema`,
+`cabecalho`) e carregador de boot montável (934 bytes, residente de 164
+bytes na faixa `$B800–$BFFF`), testado com stubs dos pontos de
+integração. Nenhuma ROM foi remontada nesta frente.
 
-Especificação e código-fonte inicial, aguardando integração: BIOS
-(`src/bios-mcs-cpm.asm`) e carregador (`src/carregador-boot.asm`). Os pontos
-de integração com a ROM B estão marcados como `EQU` a preencher na rodada
-autorizada de remontagem da ROM — nenhuma ROM foi remontada nesta entrega.
+Pontos de integração que a ROM B precisa declarar ao integrar o
+carregador (cabeçalho de `src/carregador-boot.asm`):
 
-Pendente: rodada da ROM B com o banco do carregador, montagem CCP/BDOS
-realocada para o mapa acima, teste em emulador e, com a PL48 modo 64
-fabricada, teste em hardware.
+1. `ROMB_PRINT` — imprimir string terminada em zero na tela de texto.
+2. `ROMB_TECLA` — ler tecla sem esperar (0 = nenhuma, 3 = CTRL-C).
+3. `PEEK_241` — endereço do código de motivo lido por `PEEK(241)`
+   (provisório `$00F1`).
+4. `CURSOR_CEL` — célula do cursor na tela de texto (`$015B` na ROM
+   original), para os pontos de progresso.
+5. **Leitura do JP64/MODE64** — o desenho inicial dizia porta `$0C`
+   bit 1, mas `$0C` é a Centronics da PL48 de E/S; onde o estado do
+   JP64 é legível por software precisa ser declarado pelo hardware/
+   ROM B. O carregador isola isso em `PORTA_STATUS`/`BIT_JP64`.
+6. HIMEM do BASIC modo 64 abaixo de `$B800` e o vetor do `CALL 49251`.
+7. Banco do BASIC e vetor de reset para o `BASIC.COM` voltar
+   (`OUT $0A,0` + `JP $C000` é a hipótese atual).
+
+Pendente: rodada da ROM B com o banco do carregador e, com a PL48 modo
+64 em mãos, teste em hardware — CH376S/pendrive reais, MC6847, teclado,
+Centronics e serial de verdade não foram provados em emulador.
 
 ## Fila da ROM B (próxima rodada autorizada)
 
@@ -256,6 +289,7 @@ implementa, a partir de `src/carregador-boot.asm`:
    arquivos `PR#3`/`PR#4`.
 5. Validação da imagem: tamanho exato, cabeçalho da área de sistema e
    soma, com desfazimento da virada do topo em qualquer falha tardia.
-6. Na mesma integração: gravar cabeçalho e sistema (CCP/BDOS/BIOS
-   montados) no `CPM-A.IMG` pela ferramenta de imagens, para a
-   tentativa passar a ter o que carregar.
+6. Declarar os pontos de integração listados em "Estado e próximos
+   passos" (impressão, tecla, `PEEK(241)`, cursor, leitura do JP64,
+   HIMEM, vetor do CALL, banco do BASIC). Cabeçalho e sistema já estão
+   gravados no `CPM-A.IMG`; a tentativa já tem o que carregar.
