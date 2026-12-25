@@ -20,6 +20,9 @@ no pendrive.
   em português, para quem vai usar o sistema.
 - `docs/ARQUITETURA.md` — mapa de memória, discos, portas e decisões de
   projeto.
+- `docs/MANUAL-MONTA-IMAGEM.md` — manual de instalação e uso da
+  ferramenta `monta-imagem.py`: criar, listar, verificar e extrair
+  arquivos das imagens de disco.
 - `src/bios-mcs-cpm.asm` — código-fonte inicial da BIOS (console, disco pelo
   CH376S sobre arquivo-imagem FAT, lista Centronics, auxiliar RS-232).
 - `src/carregador-boot.asm` — código-fonte do carregador que viverá num banco
