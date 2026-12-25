@@ -55,3 +55,15 @@ O CP/M é obra da Digital Research. Desde 2022, a DRDOS, Inc., detentora dos
 direitos, autoriza usar, distribuir, modificar e melhorar o CP/M e seus
 derivados da Digital Research. Programas de outras empresas não estão
 cobertos por essa autorização e não fazem parte deste projeto.
+
+## Segundo sistema: MSC-DOS
+
+A PL48 em modo de 64 KiB terá um segundo sistema, o **MSC-DOS**
+(MSX-DOS para o MC-1000, especificado em 25/12/2026): mesmos BIOS,
+console 64×24, boot com mensagem, fallback ao BASIC e nova tentativa
+por `CALL`, mas lendo o pendrive diretamente em FAT12/FAT16/FAT32 com
+subdiretórios, em vez de arquivos-imagem. Os dois convivem no mesmo
+pendrive — `CPM-A.IMG`/`CPM-B.IMG` de um lado, `MSCDOS.SYS`/
+`COMMAND.COM` do outro — e, com os dois presentes, a partida oferece
+a escolha do sistema, como especificado no projeto MSC-DOS. O
+comportamento de partida só com o MCS-CPM no pendrive não muda.
